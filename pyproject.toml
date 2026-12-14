@@ -1,0 +1,32 @@
+[project]
+name = "y-serverless-social"
+version = "0.1.0"
+description = "Y: red social de microblogging serverless en AWS (Práctica 3, opción B)"
+requires-python = ">=3.12"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["frontend", "private"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle
+    "W",
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # bugbear
+    "S",   # bandit (seguridad)
+    "SIM", # simplificaciones
+    "RUF",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# En los tests se permiten assert y contraseñas de prueba literales.
+"tests/**" = ["S101", "S105", "S106", "S107"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["lambdas/layers/common/python", "scripts"]
+addopts = "-ra"

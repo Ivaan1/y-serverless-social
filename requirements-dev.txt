@@ -1,0 +1,6 @@
+# Dependencias de desarrollo local y CI (no se despliegan).
+# boto3 ya viene en el runtime de Lambda; PyMySQL va en la capa p3-layer-pymysql.
+boto3>=1.35
+PyMySQL==1.1.1
+pytest>=8.3
+ruff>=0.8

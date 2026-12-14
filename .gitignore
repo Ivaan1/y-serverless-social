@@ -1,0 +1,37 @@
+# Secretos e infraestructura real
+.env
+.env.*
+!.env.example
+infra.env
+!infra.env.example
+*.pem
+!global-bundle.pem
+*.key
+private/
+
+# Artefactos de despliegue
+*.zip
+build/
+lambdas/layers/**/python/pymysql/
+lambdas/layers/**/python/PyMySQL*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Frontend
+node_modules/
+frontend/dist/
+frontend/.astro/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# Seed real con los hashes de los usuarios de prueba (ver ADR 0002)
+sql/seed.sql
