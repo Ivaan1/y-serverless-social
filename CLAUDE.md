@@ -118,10 +118,10 @@ Actualiza esta lista al completar cada paso.
 - [x] **Fase 1 · Red**: key pair, security groups `launch-wizard-4` (EC2, etiqueta `p3-sg-ec2`), `sg-p3-lambda`, `sg-p3-rds` con reglas de mínimo privilegio (Lambda: salida solo 3306 → sg-p3-rds y 443 → prefix list de S3).
 - [x] **Fase 2 · EC2**: Ubuntu 24.04 LTS, Apache, Elastic IP, `LabInstanceProfile`, cliente MySQL, Python 3.12, AWS CLI.
 - [x] **Fase 3 · RDS**: `p3-rds` (MySQL, privada, Single-AZ) · esquema cargado en `p3social` desde la EC2 con TLS · usuario de aplicación `p3_app` (REQUIRE SSL, solo DML) · seed con los usuarios de prueba cargado.
-- [x] **Fase 4 · S3**: `p3-s3-ivan-y` privado, Block Public Access, SSE-S3 · Gateway Endpoint `p3-s3-endpoint`. *CORS pendiente: se configura en la fase 7, restringido al origen del frontend.*
+- [x] **Fase 4 · S3**: `p3-s3-ivan-y` privado, Block Public Access, SSE-S3 · Gateway Endpoint `p3-s3-endpoint` · CORS (solo `POST`) restringido al origen del frontend.
 - [x] **Fase 5 · Capa**: una sola capa `p3-layer`. v1 (PyMySQL + global-bundle.pem) probada con `p3-test-db`; **v2 con `common/`** publicada desde la EC2 con `./scripts/build_layers.sh --publicar`.
 - [x] **Fase 6 · Lambdas**: las 5 funciones desplegadas con URL de función y probadas con Bruno (login, validate-session, upload-url, create-post, get-posts).
-- [ ] **Fase 7 · Frontend**: Astro + integración + despliegue en Apache · CSP · CORS restringido.
+- [ ] **Fase 7 · Frontend**: Astro + integración + despliegue en Apache · CSP · CORS restringido. *Hecho: páginas de login y "Mis publicaciones" (Astro 7, sin scripts ni estilos inline), URLs reales en `config.js`, CORS de las 5 funciones y del bucket; probado en local contra AWS. Pendiente: `deploy_frontend.sh`, despliegue en Apache, CSP y quitar `http://localhost:4321` del CORS. Lo que no entra en el MVP está en `private/pendiente-frontend.md`.*
 - [ ] **Fase 8 · Pruebas y evidencias**: las 13 pruebas del enunciado (§12 de la propuesta). Pruebas 1–5 ya superadas (2 y 3 con `p3-test-db`; repetir con las funciones reales).
 - [ ] **Fase 9 · Entrega**: memoria, vídeo, README, inventario, limpieza.
 
