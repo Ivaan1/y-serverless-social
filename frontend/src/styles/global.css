@@ -1,0 +1,217 @@
+/* Sistema de diseño de Y: tema oscuro, monocromo + azul de acento, una columna de 600 px. */
+
+:root {
+  color-scheme: dark;
+
+  /* Superficies */
+  --bg: #000;
+  --surface: #16181c;
+  --hover: #1d1f23;
+  --border: #2f3336;
+  --input-border: #333639;
+
+  /* Texto */
+  --text: #e7e9ea;
+  --text-secondary: #71767b;
+
+  /* Acento y estados */
+  --accent: #1d9bf0;
+  --accent-hover: #1a8cd8;
+  --accent-soft: rgb(29 155 240 / 10%);
+  --danger: #f4212e;
+  --danger-soft: rgb(244 33 46 / 10%);
+
+  /* Tipografía */
+  --font: -apple-system, blinkmacsystemfont, "Segoe UI", roboto, helvetica, arial, sans-serif;
+
+  /* Espaciado (unidad de 4 px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Formas */
+  --radius-pill: 9999px;
+  --radius-card: 16px;
+  --column: 600px;
+  --header-h: 53px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Columna principal --- */
+
+.column {
+  width: 100%;
+  max-width: var(--column);
+  min-height: 100vh;
+  margin: 0 auto;
+  border-inline: 1px solid var(--border);
+}
+
+@media (width < 600px) {
+  .column {
+    border-inline: 0;
+  }
+}
+
+/* --- Botones (siempre en píldora y sin borde, salvo el secundario) --- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:not(:disabled):hover {
+  background: var(--accent-hover);
+}
+
+.btn-light {
+  background: var(--text);
+  color: #0f1419;
+}
+
+.btn-light:not(:disabled):hover {
+  background: #d7dbdc;
+}
+
+.btn-secondary {
+  background: transparent;
+  border: 1px solid #536471;
+  color: var(--text);
+}
+
+.btn-secondary:not(:disabled):hover {
+  background: rgb(239 243 244 / 10%);
+  border-color: var(--text);
+}
+
+.btn-lg {
+  height: 52px;
+  padding: 0 var(--space-8);
+  font-size: 17px;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* Botón de icono circular (adjuntar, quitar adjunto…) */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.icon-btn:not(:disabled):hover {
+  background: var(--accent-soft);
+}
+
+.icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* --- Avisos --- */
+
+.alert {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--space-2);
+  background: var(--danger-soft);
+  color: var(--text);
+  border: 1px solid rgb(244 33 46 / 35%);
+}
+
+.alert:empty {
+  display: none;
+}
