@@ -1,0 +1,131 @@
+---
+import Base from "../layouts/Base.astro";
+import AppHeader from "../components/AppHeader.astro";
+import Composer from "../components/Composer.astro";
+import PostTemplate from "../components/PostTemplate.astro";
+---
+
+<Base title="Mis publicaciones · Y">
+  <main class="column" id="app" aria-busy="true">
+    <AppHeader title="Mis publicaciones" />
+
+    <div id="app-content" hidden>
+      <Composer />
+
+      <section aria-label="Mis publicaciones">
+        <p id="feed-status" class="feed-message" role="status">Cargando publicaciones…</p>
+
+        <div id="feed-error" class="feed-message" hidden>
+          <p id="feed-error-text"></p>
+          <button id="feed-retry" class="btn btn-secondary" type="button">Reintentar</button>
+        </div>
+
+        <div id="feed-empty" class="empty" hidden>
+          <h2>Aún no has publicado nada</h2>
+          <p>Cuando publiques algo, aparecerá aquí.</p>
+        </div>
+
+        <div id="feed-list"></div>
+
+        <div class="more">
+          <button id="feed-more" class="btn btn-secondary" type="button" hidden>
+            Mostrar más
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <p id="app-loading" class="feed-message" role="status">Comprobando sesión…</p>
+  </main>
+
+  <PostTemplate />
+</Base>
+
+<style>
+  .feed-message {
+    margin: 0;
+    padding: var(--space-8) var(--space-4);
+    color: var(--text-secondary);
+    text-align: center;
+  }
+
+  .feed-message p {
+    margin: 0 0 var(--space-4);
+  }
+
+  .empty {
+    padding: var(--space-12) var(--space-8);
+    text-align: center;
+  }
+
+  .empty h2 {
+    margin: 0 0 var(--space-2);
+    font-size: 23px;
+    line-height: 28px;
+    font-weight: 800;
+  }
+
+  .empty p {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+
+  .more {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-4);
+  }
+
+  .more:has(button[hidden]) {
+    display: none;
+  }
+</style>
+
+<script>
+  import { validateSession } from "../scripts/api";
+  import { initComposer } from "../scripts/composer";
+  import { createFeed, fillAvatar } from "../scripts/feed";
+  import { getSession, goToLogin } from "../scripts/session";
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+
+  async function start(): Promise<void> {
+    if (!getSession()) goToLogin();
+
+    const loading = $("#app-loading");
+    let usuario;
+    try {
+      // La sesión se valida contra el backend al cargar (no basta con tener un token guardado).
+      usuario = await validateSession();
+    } catch (err) {
+      loading.textContent = err instanceof Error ? err.message : "No se pudo comprobar la sesión.";
+      return;
+    }
+
+    $("#current-user").textContent = `@${usuario.username}`;
+    fillAvatar($("#composer"), usuario.username);
+
+    const feed = createFeed(
+      {
+        list: $("#feed-list"),
+        template: $<HTMLTemplateElement>("#post-template"),
+        status: $("#feed-status"),
+        empty: $("#feed-empty"),
+        error: $("#feed-error"),
+        errorText: $("#feed-error-text"),
+        retry: $<HTMLButtonElement>("#feed-retry"),
+        more: $<HTMLButtonElement>("#feed-more"),
+      },
+      usuario,
+    );
+    initComposer({ onPublished: feed.reload });
+
+    loading.remove();
+    $("#app-content").hidden = false;
+    $("#app").removeAttribute("aria-busy");
+    await feed.reload();
+  }
+
+  $("#logout").addEventListener("click", () => goToLogin());
+  void start();
+</script>
