@@ -1,0 +1,3 @@
+# Dependencias de la capa p3-layer (la construye scripts/build_layers.sh en la EC2).
+# La capa también lleva global-bundle.pem (CA de RDS) y el paquete common/.
+PyMySQL==1.1.1
