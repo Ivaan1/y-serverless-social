@@ -1,0 +1,28 @@
+---
+// Avatar provisional: círculo con la inicial del usuario (no hay fotos de perfil en el MVP).
+// El script rellena la inicial con textContent a partir de data-avatar.
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<span class:list={["avatar", className]} data-avatar aria-hidden="true"></span>
+
+<style is:global>
+  .avatar {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-pill);
+    background: #333639;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 700;
+    text-transform: uppercase;
+    user-select: none;
+  }
+</style>

@@ -1,0 +1,104 @@
+---
+// Plantilla de una publicación. El script la clona y rellena solo con textContent
+// y atributos (src, datetime…); nunca con innerHTML.
+import Avatar from "./Avatar.astro";
+---
+
+<template id="post-template">
+  <article class="post">
+    <Avatar />
+    <div class="post-body">
+      <header class="post-meta">
+        <span class="post-name" data-field="name"></span>
+        <span class="post-handle" data-field="handle"></span>
+        <span class="post-dot" aria-hidden="true">·</span>
+        <time class="post-time" data-field="time"></time>
+      </header>
+      <p class="post-text" data-field="text"></p>
+      <div class="post-media" data-field="media" hidden></div>
+      <!--
+        Punto de extensión: barra de acciones (responder, me gusta…).
+        No se renderiza hasta que exista backend; ver renderPost(…, { actions }) en feed.ts.
+      -->
+    </div>
+  </article>
+</template>
+
+<style is:global>
+  .post {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border);
+    transition: background-color 0.2s ease;
+  }
+
+  .post:hover {
+    background: rgb(255 255 255 / 3%);
+  }
+
+  .post-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .post-meta {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .post-name {
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .post-handle {
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .post-dot,
+  .post-time {
+    flex-shrink: 0;
+    color: var(--text-secondary);
+  }
+
+  .post-text {
+    margin: 2px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .post-media {
+    margin-top: var(--space-3);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+  }
+
+  .post-media img,
+  .post-media video {
+    width: 100%;
+    height: auto;
+    max-height: 510px;
+    object-fit: cover;
+  }
+
+  .post-media video {
+    object-fit: contain;
+    background: #000;
+  }
+
+  .post-media-expired {
+    margin: 0;
+    padding: var(--space-4);
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
+</style>
