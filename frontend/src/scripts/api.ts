@@ -1,0 +1,178 @@
+// Cliente de las cinco Lambdas y de la subida directa a S3 con POST prefirmado.
+
+import { getConfig } from "./config";
+import { getSession, goToLogin, type Usuario } from "./session";
+
+export interface Publicacion {
+  id: number;
+  texto: string;
+  media_tipo: string | null;
+  media_url: string | null;
+  creado_en: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  expira_en: string;
+  usuario: Usuario;
+}
+
+interface UploadTicket {
+  url: string;
+  campos: Record<string, string>;
+  key: string;
+  expira_en: string;
+}
+
+/** Error de la API con el formato {"error": {"codigo", "mensaje", ...}} del backend. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly codigo: string,
+    message: string,
+    readonly details: Record<string, unknown> = {},
+  ) {
+    super(message);
+  }
+}
+
+const NETWORK_ERROR = "No se pudo conectar con el servidor. Inténtalo de nuevo.";
+
+async function toApiError(res: Response): Promise<ApiError> {
+  try {
+    const data = await res.json();
+    const { codigo, mensaje, ...details } = data?.error ?? {};
+    if (typeof mensaje === "string") {
+      return new ApiError(res.status, String(codigo ?? "error"), mensaje, details);
+    }
+  } catch {
+    // Respuesta sin JSON: se usa el mensaje genérico.
+  }
+  return new ApiError(res.status, "error", `Error inesperado (${res.status}).`);
+}
+
+async function request<T>(
+  url: string,
+  options: { method: "GET" | "POST"; body?: unknown; auth?: boolean },
+): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  if (options.auth) {
+    const session = getSession();
+    if (!session) goToLogin();
+    headers.Authorization = `Bearer ${session.token}`;
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: options.method,
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      cache: "no-store",
+      credentials: "omit",
+    });
+  } catch {
+    throw new ApiError(0, "red", NETWORK_ERROR);
+  }
+
+  if (!res.ok) {
+    // Token ausente, caducado o revocado en una ruta privada: se vuelve al login.
+    if (options.auth && res.status === 401) goToLogin("expirada");
+    throw await toApiError(res);
+  }
+  return (await res.json()) as T;
+}
+
+// --- endpoints --------------------------------------------------------------
+
+export function login(username: string, password: string): Promise<LoginResponse> {
+  return request(getConfig().loginUrl, { method: "POST", body: { username, password } });
+}
+
+export async function validateSession(): Promise<Usuario> {
+  const data = await request<{ usuario: Usuario }>(getConfig().validateSessionUrl, {
+    method: "GET",
+    auth: true,
+  });
+  return data.usuario;
+}
+
+export async function getPosts(
+  cursor?: string | null,
+): Promise<{ publicaciones: Publicacion[]; siguiente_cursor: string | null }> {
+  const url = new URL(getConfig().getPostsUrl);
+  if (cursor) url.searchParams.set("cursor", cursor);
+  return request(url.toString(), { method: "GET", auth: true });
+}
+
+export async function createPost(texto: string, mediaKey?: string): Promise<Publicacion> {
+  const body = mediaKey ? { texto, media_key: mediaKey } : { texto };
+  const data = await request<{ publicacion: Publicacion }>(getConfig().createPostUrl, {
+    method: "POST",
+    body,
+    auth: true,
+  });
+  return data.publicacion;
+}
+
+function requestUpload(file: File): Promise<UploadTicket> {
+  return request(getConfig().uploadUrlUrl, {
+    method: "POST",
+    body: { tipo: file.type, tamano: file.size },
+    auth: true,
+  });
+}
+
+// --- subida a S3 --------------------------------------------------------------
+
+const S3_ERRORS: Record<string, string> = {
+  EntityTooLarge: "El archivo supera el tamaño permitido.",
+  EntityTooSmall: "El archivo está vacío.",
+  AccessDenied: "S3 ha rechazado el archivo (tipo no permitido o permiso caducado).",
+};
+
+function s3ErrorMessage(xml: string): string {
+  try {
+    const doc = new DOMParser().parseFromString(xml, "application/xml");
+    const code = doc.querySelector("Code")?.textContent ?? "";
+    return S3_ERRORS[code] ?? "No se pudo subir el archivo.";
+  } catch {
+    return "No se pudo subir el archivo.";
+  }
+}
+
+/** POST multipart a S3; usa XHR (y no fetch) para poder informar del progreso. */
+function postToS3(
+  ticket: UploadTicket,
+  file: File,
+  onProgress?: (fraction: number) => void,
+): Promise<void> {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(ticket.campos)) form.append(name, value);
+  form.append("file", file); // Debe ser el último campo: S3 ignora los posteriores.
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", ticket.url);
+    xhr.upload.addEventListener("progress", (e) => {
+      if (e.lengthComputable) onProgress?.(e.loaded / e.total);
+    });
+    xhr.addEventListener("load", () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new ApiError(xhr.status, "s3", s3ErrorMessage(xhr.responseText)));
+    });
+    xhr.addEventListener("error", () => reject(new ApiError(0, "red", NETWORK_ERROR)));
+    xhr.send(form);
+  });
+}
+
+/** Flujo completo de un adjunto: pide el POST prefirmado y sube el archivo. Devuelve la key. */
+export async function uploadMedia(
+  file: File,
+  onProgress?: (fraction: number) => void,
+): Promise<string> {
+  const ticket = await requestUpload(file);
+  await postToS3(ticket, file, onProgress);
+  return ticket.key;
+}
