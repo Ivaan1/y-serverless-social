@@ -1,14 +1,26 @@
-// Cliente de las cinco Lambdas y de la subida directa a S3 con POST prefirmado.
+// Cliente de las Lambdas y de la subida directa a S3 con POST prefirmado.
 
-import { getConfig } from "./config";
+import { configUrl } from "./config";
 import { getSession, goToLogin, type Usuario } from "./session";
 
 export interface Publicacion {
   id: number;
+  /** Solo en el timeline (get-feed); en "Mis publicaciones" el autor es el usuario de la sesión. */
+  autor?: { username: string };
   texto: string;
   media_tipo: string | null;
   media_url: string | null;
   creado_en: string;
+}
+
+export interface PaginaPublicaciones {
+  publicaciones: Publicacion[];
+  siguiente_cursor: string | null;
+}
+
+export interface UsuarioBuscado {
+  username: string;
+  siguiendo: boolean;
 }
 
 export interface LoginResponse {
@@ -53,7 +65,7 @@ async function toApiError(res: Response): Promise<ApiError> {
 
 async function request<T>(
   url: string,
-  options: { method: "GET" | "POST"; body?: unknown; auth?: boolean },
+  options: { method: "GET" | "POST" | "DELETE"; body?: unknown; auth?: boolean },
 ): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
@@ -87,28 +99,62 @@ async function request<T>(
 // --- endpoints --------------------------------------------------------------
 
 export function login(username: string, password: string): Promise<LoginResponse> {
-  return request(getConfig().loginUrl, { method: "POST", body: { username, password } });
+  return request(configUrl("loginUrl"), { method: "POST", body: { username, password } });
 }
 
 export async function validateSession(): Promise<Usuario> {
-  const data = await request<{ usuario: Usuario }>(getConfig().validateSessionUrl, {
+  const data = await request<{ usuario: Usuario }>(configUrl("validateSessionUrl"), {
     method: "GET",
     auth: true,
   });
   return data.usuario;
 }
 
-export async function getPosts(
+export function register(username: string, password: string): Promise<{ usuario: Usuario }> {
+  return request(configUrl("registerUrl"), { method: "POST", body: { username, password } });
+}
+
+function getPage(
+  key: "getPostsUrl" | "getFeedUrl",
   cursor?: string | null,
-): Promise<{ publicaciones: Publicacion[]; siguiente_cursor: string | null }> {
-  const url = new URL(getConfig().getPostsUrl);
+): Promise<PaginaPublicaciones> {
+  const url = new URL(configUrl(key));
   if (cursor) url.searchParams.set("cursor", cursor);
   return request(url.toString(), { method: "GET", auth: true });
 }
 
+/** Mis publicaciones (get-posts). */
+export function getPosts(cursor?: string | null): Promise<PaginaPublicaciones> {
+  return getPage("getPostsUrl", cursor);
+}
+
+/** Timeline: mis publicaciones y las de quienes sigo (get-feed). */
+export function getFeed(cursor?: string | null): Promise<PaginaPublicaciones> {
+  return getPage("getFeedUrl", cursor);
+}
+
+export async function searchUsers(q: string): Promise<UsuarioBuscado[]> {
+  const url = new URL(configUrl("searchUsersUrl"));
+  url.searchParams.set("q", q);
+  const data = await request<{ usuarios: UsuarioBuscado[] }>(url.toString(), {
+    method: "GET",
+    auth: true,
+  });
+  return data.usuarios;
+}
+
+/** Sigue (``true``) o deja de seguir (``false``) a ``username``. Devuelve el estado final. */
+export function setFollowing(username: string, follow: boolean): Promise<UsuarioBuscado> {
+  return request(configUrl("followUrl"), {
+    method: follow ? "POST" : "DELETE",
+    body: { username },
+    auth: true,
+  });
+}
+
 export async function createPost(texto: string, mediaKey?: string): Promise<Publicacion> {
   const body = mediaKey ? { texto, media_key: mediaKey } : { texto };
-  const data = await request<{ publicacion: Publicacion }>(getConfig().createPostUrl, {
+  const data = await request<{ publicacion: Publicacion }>(configUrl("createPostUrl"), {
     method: "POST",
     body,
     auth: true,
@@ -117,7 +163,7 @@ export async function createPost(texto: string, mediaKey?: string): Promise<Publ
 }
 
 function requestUpload(file: File): Promise<UploadTicket> {
-  return request(getConfig().uploadUrlUrl, {
+  return request(configUrl("uploadUrlUrl"), {
     method: "POST",
     body: { tipo: file.type, tamano: file.size },
     auth: true,

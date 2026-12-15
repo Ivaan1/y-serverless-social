@@ -6,33 +6,30 @@ export interface YConfig {
   uploadUrlUrl: string;
   createPostUrl: string;
   getPostsUrl: string;
+  registerUrl: string;
+  searchUsersUrl: string;
+  followUrl: string;
+  getFeedUrl: string;
 }
 
 declare global {
   interface Window {
-    Y_CONFIG?: YConfig;
+    Y_CONFIG?: Partial<YConfig>;
   }
 }
 
-const KEYS: (keyof YConfig)[] = [
-  "loginUrl",
-  "validateSessionUrl",
-  "uploadUrlUrl",
-  "createPostUrl",
-  "getPostsUrl",
-];
-
-/** Devuelve la configuración o lanza un error claro si falta o tiene placeholders. */
-export function getConfig(): YConfig {
+/**
+ * URL de una función, o un error claro si falta o sigue con el placeholder.
+ * Se valida solo la URL que se usa: una función aún sin desplegar no rompe las demás páginas.
+ */
+export function configUrl(key: keyof YConfig): string {
   const config = window.Y_CONFIG;
   if (!config) {
     throw new Error("Falta config.js con las URLs de las funciones.");
   }
-  for (const key of KEYS) {
-    const value = config[key];
-    if (typeof value !== "string" || !value.startsWith("https://") || value.includes("<")) {
-      throw new Error(`config.js: la URL "${key}" no está configurada.`);
-    }
+  const value = config[key];
+  if (typeof value !== "string" || !value.startsWith("https://") || value.includes("<")) {
+    throw new Error(`config.js: la URL "${key}" no está configurada.`);
   }
-  return config;
+  return value;
 }
