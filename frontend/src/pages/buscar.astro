@@ -1,0 +1,279 @@
+---
+import Base from "../layouts/Base.astro";
+import AppHeader from "../components/AppHeader.astro";
+import Avatar from "../components/Avatar.astro";
+---
+
+<Base title="Buscar usuarios · Y">
+  <main class="column" id="app" aria-busy="true">
+    <AppHeader title="Buscar usuarios" page="search" />
+
+    <div id="app-content" hidden>
+      <form id="search-form" class="search" role="search" novalidate>
+        <label class="search-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-4-4"></path>
+          </svg>
+          <span class="sr-only">Nombre de usuario</span>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Buscar por nombre de usuario"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            maxlength="31"
+          />
+        </label>
+      </form>
+
+      <p id="search-status" class="search-message" role="status">
+        Escribe el principio de un nombre de usuario.
+      </p>
+      <ul id="search-results" class="results" aria-label="Resultados"></ul>
+    </div>
+
+    <p id="app-loading" class="search-message" role="status">Comprobando sesión…</p>
+  </main>
+
+  <template id="user-template">
+    <li class="user-row">
+      <Avatar />
+      <div class="user-names">
+        <span class="user-name" data-field="name"></span>
+        <span class="user-handle" data-field="handle"></span>
+      </div>
+      <button class="btn follow-btn" type="button" data-field="follow"><span></span></button>
+    </li>
+  </template>
+</Base>
+
+<style>
+  .search {
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    height: 44px;
+    padding: 0 var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: #202327;
+    color: var(--text-secondary);
+  }
+
+  .search-box:focus-within {
+    border-color: var(--accent);
+    background: var(--bg);
+    color: var(--accent);
+  }
+
+  .search-box svg {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .search-box input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    outline: none;
+    color: var(--text);
+  }
+
+  .search-box input::placeholder {
+    color: var(--text-secondary);
+  }
+
+  .search-message {
+    margin: 0;
+    padding: var(--space-8) var(--space-4);
+    color: var(--text-secondary);
+    text-align: center;
+  }
+
+  .results {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .results :global(.user-row) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    transition: background-color 0.2s ease;
+  }
+
+  .results :global(.user-row:hover) {
+    background: rgb(255 255 255 / 3%);
+  }
+
+  .results :global(.user-names) {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .results :global(.user-name),
+  .results :global(.user-handle) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .results :global(.user-name) {
+    font-weight: 700;
+  }
+
+  .results :global(.user-handle) {
+    color: var(--text-secondary);
+  }
+
+  /* Botón seguir: claro si no lo sigues; contorno si ya lo sigues ("Dejar de seguir" al pasar) */
+  .results :global(.follow-btn) {
+    min-width: 104px;
+    height: 32px;
+    font-size: 14px;
+    background: var(--text);
+    color: #0f1419;
+  }
+
+  .results :global(.follow-btn[aria-pressed="true"]) {
+    background: transparent;
+    border: 1px solid #536471;
+    color: var(--text);
+  }
+
+  .results :global(.follow-btn[aria-pressed="true"]:not(:disabled):hover) {
+    border-color: rgb(244 33 46 / 50%);
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .results :global(.follow-btn[aria-pressed="true"]:not(:disabled):hover span) {
+    display: none;
+  }
+
+  .results :global(.follow-btn[aria-pressed="true"]:not(:disabled):hover::after) {
+    content: "Dejar de seguir";
+  }
+</style>
+
+<script>
+  import { searchUsers, setFollowing, validateSession, type UsuarioBuscado } from "../scripts/api";
+  import { fillAvatar } from "../scripts/feed";
+  import { getSession, goToLogin } from "../scripts/session";
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const DEBOUNCE_MS = 300;
+
+  const input = $<HTMLInputElement>("#search-input");
+  const status = $("#search-status");
+  const results = $<HTMLUListElement>("#search-results");
+  const template = $<HTMLTemplateElement>("#user-template");
+
+  function setStatus(message: string | null): void {
+    status.textContent = message ?? "";
+    status.hidden = message === null;
+  }
+
+  /** Pinta el estado del botón: aria-pressed indica si ya lo sigues. */
+  function paintFollow(button: HTMLButtonElement, user: UsuarioBuscado): void {
+    button.setAttribute("aria-pressed", String(user.siguiendo));
+    button.querySelector("span")!.textContent = user.siguiendo ? "Siguiendo" : "Seguir";
+    button.setAttribute(
+      "aria-label",
+      `${user.siguiendo ? "Dejar de seguir" : "Seguir"} a @${user.username}`,
+    );
+  }
+
+  function renderUser(user: UsuarioBuscado): HTMLElement {
+    const row = (template.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
+    fillAvatar(row, user.username);
+    row.querySelector('[data-field="name"]')!.textContent = user.username;
+    row.querySelector('[data-field="handle"]')!.textContent = `@${user.username}`;
+
+    const button = row.querySelector<HTMLButtonElement>('[data-field="follow"]')!;
+    let state = user;
+    paintFollow(button, state);
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        state = await setFollowing(state.username, !state.siguiendo);
+        paintFollow(button, state);
+      } catch (err) {
+        setStatus(err instanceof Error ? err.message : "No se pudo completar la acción.");
+      } finally {
+        button.disabled = false;
+      }
+    });
+    return row;
+  }
+
+  // Solo se pinta la respuesta de la última búsqueda (las anteriores pueden llegar tarde).
+  let latest = 0;
+  async function search(q: string): Promise<void> {
+    const id = ++latest;
+    if (!q) {
+      results.replaceChildren();
+      setStatus("Escribe el principio de un nombre de usuario.");
+      return;
+    }
+    setStatus("Buscando…");
+    try {
+      const users = await searchUsers(q);
+      if (id !== latest) return;
+      results.replaceChildren(...users.map(renderUser));
+      setStatus(users.length ? null : `No hay usuarios que empiecen por "${q}".`);
+    } catch (err) {
+      if (id !== latest) return;
+      results.replaceChildren();
+      setStatus(err instanceof Error ? err.message : "No se pudo buscar.");
+    }
+  }
+
+  async function start(): Promise<void> {
+    if (!getSession()) goToLogin();
+    const loading = $("#app-loading");
+    try {
+      const usuario = await validateSession();
+      $("#current-user").textContent = `@${usuario.username}`;
+    } catch (err) {
+      loading.textContent = err instanceof Error ? err.message : "No se pudo comprobar la sesión.";
+      return;
+    }
+
+    let timer: number | undefined;
+    input.addEventListener("input", () => {
+      window.clearTimeout(timer);
+      const q = input.value.trim().replace(/^@/, "");
+      timer = window.setTimeout(() => void search(q), DEBOUNCE_MS);
+    });
+    $<HTMLFormElement>("#search-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      window.clearTimeout(timer);
+      void search(input.value.trim().replace(/^@/, ""));
+    });
+
+    loading.remove();
+    $("#app-content").hidden = false;
+    $("#app").removeAttribute("aria-busy");
+    input.focus();
+  }
+
+  $("#logout").addEventListener("click", () => goToLogin());
+  void start();
+</script>

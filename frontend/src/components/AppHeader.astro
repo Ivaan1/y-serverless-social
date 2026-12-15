@@ -1,17 +1,40 @@
 ---
-// Cabecera fija de la columna: título, usuario de la sesión y cierre de sesión.
+// Cabecera fija de la columna: navegación, título, usuario de la sesión y cierre de sesión.
+// En el inicio enlaza al buscador; en el resto de páginas ofrece volver al inicio.
 interface Props {
   title: string;
+  page?: "home" | "search";
 }
-const { title } = Astro.props;
+const { title, page = "home" } = Astro.props;
 ---
 
 <header class="app-header">
+  {
+    page !== "home" && (
+      <a class="icon-btn nav-btn" href="/" aria-label="Volver al inicio" title="Inicio">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19 12H5M11 6l-6 6 6 6" />
+        </svg>
+      </a>
+    )
+  }
   <div class="title">
     <h1>{title}</h1>
     <p id="current-user" class="handle"></p>
   </div>
-  <button id="logout" class="btn btn-secondary" type="button">Cerrar sesión</button>
+  <div class="actions">
+    {
+      page === "home" && (
+        <a class="icon-btn nav-btn" href="/buscar/" aria-label="Buscar usuarios" title="Buscar">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-4-4" />
+          </svg>
+        </a>
+      )
+    }
+    <button id="logout" class="btn btn-secondary" type="button">Cerrar sesión</button>
+  </div>
 </header>
 
 <style>
@@ -21,7 +44,6 @@ const { title } = Astro.props;
     z-index: 200;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: var(--space-4);
     min-height: var(--header-h);
     padding: var(--space-1) var(--space-4);
@@ -31,6 +53,7 @@ const { title } = Astro.props;
   }
 
   .title {
+    flex: 1;
     min-width: 0;
   }
 
@@ -53,6 +76,28 @@ const { title } = Astro.props;
 
   .handle:empty {
     display: none;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .nav-btn {
+    color: var(--text);
+  }
+
+  .nav-btn:hover {
+    background: rgb(239 243 244 / 10%);
+  }
+
+  .nav-btn svg {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   .btn {
