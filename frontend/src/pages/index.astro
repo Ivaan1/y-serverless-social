@@ -5,14 +5,38 @@ import Composer from "../components/Composer.astro";
 import PostTemplate from "../components/PostTemplate.astro";
 ---
 
-<Base title="Mis publicaciones · Y">
+<Base title="Inicio · Y">
   <main class="column" id="app" aria-busy="true">
-    <AppHeader title="Mis publicaciones" />
+    <AppHeader title="Inicio" />
 
     <div id="app-content" hidden>
+      <div class="tabs" role="tablist" aria-label="Publicaciones">
+        <button
+          id="tab-mine"
+          class="tab"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="feed-panel"
+        >
+          <span>Mis publicaciones</span>
+        </button>
+        <button
+          id="tab-following"
+          class="tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="feed-panel"
+          tabindex="-1"
+        >
+          <span>Siguiendo</span>
+        </button>
+      </div>
+
       <Composer />
 
-      <section aria-label="Mis publicaciones">
+      <section id="feed-panel" role="tabpanel" aria-labelledby="tab-mine">
         <p id="feed-status" class="feed-message" role="status">Cargando publicaciones…</p>
 
         <div id="feed-error" class="feed-message" hidden>
@@ -21,8 +45,9 @@ import PostTemplate from "../components/PostTemplate.astro";
         </div>
 
         <div id="feed-empty" class="empty" hidden>
-          <h2>Aún no has publicado nada</h2>
-          <p>Cuando publiques algo, aparecerá aquí.</p>
+          <h2 id="feed-empty-title"></h2>
+          <p id="feed-empty-text"></p>
+          <a id="feed-empty-link" class="btn btn-primary" href="/buscar/" hidden>Buscar usuarios</a>
         </div>
 
         <div id="feed-list"></div>
@@ -70,6 +95,57 @@ import PostTemplate from "../components/PostTemplate.astro";
     color: var(--text-secondary);
   }
 
+  .empty .btn {
+    margin-top: var(--space-6);
+    text-decoration: none;
+  }
+
+  /* Pestañas a ancho completo con indicador azul bajo la activa */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    min-height: var(--header-h);
+    padding: 0 var(--space-4);
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+
+  .tab:hover {
+    background: rgb(231 233 234 / 10%);
+  }
+
+  .tab span {
+    display: flex;
+    align-items: center;
+    position: relative;
+  }
+
+  .tab[aria-selected="true"] {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .tab[aria-selected="true"] span::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+  }
+
   .more {
     display: flex;
     justify-content: center;
@@ -82,12 +158,44 @@ import PostTemplate from "../components/PostTemplate.astro";
 </style>
 
 <script>
-  import { validateSession } from "../scripts/api";
+  import { getFeed, getPosts, validateSession } from "../scripts/api";
   import { initComposer } from "../scripts/composer";
-  import { createFeed, fillAvatar } from "../scripts/feed";
+  import { createFeed, fillAvatar, type FeedSource } from "../scripts/feed";
   import { getSession, goToLogin } from "../scripts/session";
 
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+
+  type Tab = "mine" | "following";
+
+  const SOURCES: Record<Tab, FeedSource> = {
+    mine: {
+      load: getPosts,
+      emptyTitle: "Aún no has publicado nada",
+      emptyText: "Cuando publiques algo, aparecerá aquí.",
+    },
+    following: {
+      load: getFeed,
+      emptyTitle: "Aún no hay nada por aquí",
+      emptyText: "Sigue a otros usuarios para ver aquí sus publicaciones.",
+    },
+  };
+
+  const TABS: Record<Tab, HTMLButtonElement> = {
+    mine: $<HTMLButtonElement>("#tab-mine"),
+    following: $<HTMLButtonElement>("#tab-following"),
+  };
+
+  /** Marca la pestaña activa (ARIA + foco con flechas, patrón "tabs" de WAI-ARIA). */
+  function selectTab(tab: Tab): void {
+    for (const [name, button] of Object.entries(TABS) as [Tab, HTMLButtonElement][]) {
+      const active = name === tab;
+      button.setAttribute("aria-selected", String(active));
+      button.tabIndex = active ? 0 : -1;
+    }
+    $("#feed-panel").setAttribute("aria-labelledby", TABS[tab].id);
+    // En el timeline vacío se ofrece ir al buscador.
+    $("#feed-empty-link").hidden = tab !== "following";
+  }
 
   async function start(): Promise<void> {
     if (!getSession()) goToLogin();
@@ -111,14 +219,35 @@ import PostTemplate from "../components/PostTemplate.astro";
         template: $<HTMLTemplateElement>("#post-template"),
         status: $("#feed-status"),
         empty: $("#feed-empty"),
+        emptyTitle: $("#feed-empty-title"),
+        emptyText: $("#feed-empty-text"),
         error: $("#feed-error"),
         errorText: $("#feed-error-text"),
         retry: $<HTMLButtonElement>("#feed-retry"),
         more: $<HTMLButtonElement>("#feed-more"),
       },
       usuario,
+      SOURCES.mine,
     );
-    initComposer({ onPublished: feed.reload });
+    let current: Tab = "mine";
+    function activate(tab: Tab): Promise<void> {
+      if (tab === current) return Promise.resolve();
+      current = tab;
+      selectTab(tab);
+      return feed.setSource(SOURCES[tab]);
+    }
+
+    // "Siguiendo" no incluye las propias: tras publicar se muestra "Mis publicaciones".
+    initComposer({ onPublished: () => (current === "mine" ? feed.reload() : activate("mine")) });
+    for (const [name, button] of Object.entries(TABS) as [Tab, HTMLButtonElement][]) {
+      button.addEventListener("click", () => void activate(name));
+      button.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        const next: Tab = name === "mine" ? "following" : "mine";
+        void activate(next);
+        TABS[next].focus();
+      });
+    }
 
     loading.remove();
     $("#app-content").hidden = false;

@@ -1,6 +1,6 @@
-// Listado "Mis publicaciones": render seguro (textContent) y paginación por cursor.
+// Listados de publicaciones: render seguro (textContent) y paginación por cursor.
 
-import { getPosts, type Publicacion } from "./api";
+import type { PaginaPublicaciones, Publicacion } from "./api";
 import { isSafeMediaUrl } from "./media";
 import { absoluteTime, relativeTime } from "./format";
 import type { Usuario } from "./session";
@@ -61,9 +61,11 @@ export function renderPost(
   const fragment = template.content.cloneNode(true) as DocumentFragment;
   const article = fragment.querySelector<HTMLElement>("article")!;
 
-  fillAvatar(article, usuario.username);
-  field(article, "name").textContent = usuario.username;
-  field(article, "handle").textContent = `@${usuario.username}`;
+  // get-feed indica el autor; en get-posts todas son del usuario de la sesión.
+  const autor = post.autor?.username ?? usuario.username;
+  fillAvatar(article, autor);
+  field(article, "name").textContent = autor;
+  field(article, "handle").textContent = `@${autor}`;
 
   const time = field<HTMLTimeElement>(article, "time");
   time.dateTime = post.creado_en;
@@ -81,28 +83,43 @@ export function renderPost(
 
 // --- controlador del listado ------------------------------------------------
 
+/** Origen de las publicaciones de una pestaña (get-posts o get-feed) y su estado vacío. */
+export interface FeedSource {
+  load: (cursor: string | null) => Promise<PaginaPublicaciones>;
+  emptyTitle: string;
+  emptyText: string;
+}
+
 export interface FeedElements {
   list: HTMLElement;
   template: HTMLTemplateElement;
   status: HTMLElement;
   empty: HTMLElement;
+  emptyTitle: HTMLElement;
+  emptyText: HTMLElement;
   error: HTMLElement;
   errorText: HTMLElement;
   retry: HTMLButtonElement;
   more: HTMLButtonElement;
 }
 
-export function createFeed(els: FeedElements, usuario: Usuario) {
+export function createFeed(els: FeedElements, usuario: Usuario, initial: FeedSource) {
+  let source = initial;
   let cursor: string | null = null;
   let loading = false;
+  // Cada recarga abre una "generación": se descartan las respuestas de una anterior
+  // (p. ej. al cambiar de pestaña mientras la otra aún estaba cargando).
+  let generation = 0;
 
   function setState(state: "loading" | "ready" | "error"): void {
     els.status.hidden = state !== "loading";
     els.error.hidden = state !== "error";
+    if (state !== "ready") els.empty.hidden = true;
   }
 
   async function load(reset: boolean): Promise<void> {
-    if (loading) return;
+    if (loading && !reset) return;
+    const gen = reset ? ++generation : generation;
     loading = true;
     els.more.disabled = true;
     if (reset) {
@@ -113,23 +130,29 @@ export function createFeed(els: FeedElements, usuario: Usuario) {
     }
 
     try {
-      const page = await getPosts(cursor);
+      const page = await source.load(cursor);
+      if (gen !== generation) return;
       const nodes = page.publicaciones.map((p) => renderPost(els.template, p, usuario));
       if (reset) els.list.replaceChildren(...nodes);
       else els.list.append(...nodes);
 
       cursor = page.siguiente_cursor;
+      els.emptyTitle.textContent = source.emptyTitle;
+      els.emptyText.textContent = source.emptyText;
       els.empty.hidden = els.list.childElementCount > 0;
       els.more.hidden = cursor === null;
       setState("ready");
     } catch (err) {
+      if (gen !== generation) return;
       els.errorText.textContent =
         err instanceof Error ? err.message : "No se pudieron cargar las publicaciones.";
       setState("error");
     } finally {
-      loading = false;
-      els.more.disabled = false;
-      els.more.textContent = "Mostrar más";
+      if (gen === generation) {
+        loading = false;
+        els.more.disabled = false;
+        els.more.textContent = "Mostrar más";
+      }
     }
   }
 
@@ -138,5 +161,12 @@ export function createFeed(els: FeedElements, usuario: Usuario) {
 
   return {
     reload: () => load(true),
+    /** Cambia de pestaña: vacía el listado y carga la primera página de ``next``. */
+    setSource(next: FeedSource): Promise<void> {
+      source = next;
+      els.list.replaceChildren();
+      els.more.hidden = true;
+      return load(true);
+    },
   };
 }
