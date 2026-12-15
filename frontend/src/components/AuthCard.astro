@@ -1,0 +1,131 @@
+---
+// Tarjeta centrada de las páginas sin sesión (login y registro): logo, título y formulario.
+// Los estilos de los campos (.field) son globales dentro de .auth para que los use el slot.
+interface Props {
+  heading: string;
+}
+const { heading } = Astro.props;
+---
+
+<main class="auth">
+  <div class="auth-card">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M8 6l8 10.5L24 6M16 16.5V26"></path>
+    </svg>
+    <h1>{heading}</h1>
+    <slot />
+  </div>
+</main>
+
+<style is:global>
+  .auth {
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 364px;
+  }
+
+  .auth .logo {
+    width: 48px;
+    height: 48px;
+    margin-bottom: var(--space-8);
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .auth h1 {
+    margin: 0 0 var(--space-8);
+    font-size: 31px;
+    line-height: 36px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .auth form {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .auth .notice {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--space-2);
+    background: var(--accent-soft);
+    border: 1px solid rgb(29 155 240 / 35%);
+  }
+
+  /* Campo con la etiqueta dentro del borde, como los formularios de referencia */
+  .auth .field {
+    position: relative;
+    display: block;
+    border: 1px solid var(--input-border);
+    border-radius: 4px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .auth .field:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  .auth .field-label {
+    display: block;
+    padding: var(--space-2) var(--space-2) 0;
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--text-secondary);
+  }
+
+  .auth .field:focus-within .field-label {
+    color: var(--accent);
+  }
+
+  .auth .field input {
+    display: block;
+    width: 100%;
+    padding: var(--space-1) var(--space-2) var(--space-2);
+    border: 0;
+    background: transparent;
+    font-size: 17px;
+    line-height: 24px;
+    outline: none;
+  }
+
+  .auth .field:has(input[aria-invalid="true"]) {
+    border-color: var(--danger);
+  }
+
+  .auth .field-hint {
+    margin: calc(var(--space-5) * -1 + var(--space-1)) 0 0;
+    padding: 0 var(--space-2);
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--text-secondary);
+  }
+
+  .auth button[type="submit"] {
+    margin-top: var(--space-3);
+  }
+
+  .auth-switch {
+    margin: var(--space-8) 0 0;
+    color: var(--text-secondary);
+  }
+
+  .auth-switch a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .auth-switch a:hover {
+    text-decoration: underline;
+  }
+</style>

@@ -1,0 +1,135 @@
+---
+import Base from "../layouts/Base.astro";
+import AuthCard from "../components/AuthCard.astro";
+---
+
+<Base title="Crear cuenta · Y">
+  <AuthCard heading="Crea tu cuenta">
+    <form id="register-form" novalidate>
+      <p id="register-error" class="alert" role="alert" aria-live="assertive"></p>
+
+      <label class="field">
+        <span class="field-label">Usuario</span>
+        <input
+          id="username"
+          name="username"
+          type="text"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          minlength="3"
+          maxlength="30"
+          pattern="[A-Za-z0-9_]{3,30}"
+          aria-describedby="username-hint"
+        />
+      </label>
+      <p id="username-hint" class="field-hint">3-30 caracteres: letras, números o _</p>
+
+      <label class="field">
+        <span class="field-label">Contraseña</span>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          required
+          minlength="8"
+          maxlength="128"
+          aria-describedby="password-hint"
+        />
+      </label>
+      <p id="password-hint" class="field-hint">Mínimo 8 caracteres</p>
+
+      <label class="field">
+        <span class="field-label">Repite la contraseña</span>
+        <input
+          id="password2"
+          name="password2"
+          type="password"
+          autocomplete="new-password"
+          required
+          maxlength="128"
+        />
+      </label>
+
+      <button id="register-submit" class="btn btn-light btn-lg btn-block" type="submit">
+        Crear cuenta
+      </button>
+    </form>
+
+    <p class="auth-switch">¿Ya tienes una cuenta? <a href="/login/">Inicia sesión</a></p>
+  </AuthCard>
+</Base>
+
+<script>
+  import { ApiError, login, register } from "../scripts/api";
+  import { saveSession } from "../scripts/session";
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const form = $<HTMLFormElement>("#register-form");
+  const username = $<HTMLInputElement>("#username");
+  const password = $<HTMLInputElement>("#password");
+  const password2 = $<HTMLInputElement>("#password2");
+  const submit = $<HTMLButtonElement>("#register-submit");
+  const errorBox = $<HTMLParagraphElement>("#register-error");
+
+  // Mismas reglas que p3-social-register (aquí solo como ayuda: la validación real es la del backend).
+  const USERNAME_RE = /^[A-Za-z0-9_]{3,30}$/;
+  const MIN_PASSWORD = 8;
+  const MAX_PASSWORD = 128;
+
+  function setBusy(label: string | null): void {
+    submit.disabled = label !== null;
+    submit.textContent = label ?? "Crear cuenta";
+  }
+
+  /** Devuelve el primer problema del formulario y marca los campos inválidos. */
+  function validate(user: string, pass: string, pass2: string): string | null {
+    const userOk = USERNAME_RE.test(user);
+    const passOk = pass.length >= MIN_PASSWORD && pass.length <= MAX_PASSWORD;
+    const sameOk = pass === pass2;
+    username.setAttribute("aria-invalid", String(!userOk));
+    password.setAttribute("aria-invalid", String(!passOk));
+    password2.setAttribute("aria-invalid", String(passOk && !sameOk));
+    if (!userOk) return "El usuario debe tener entre 3 y 30 caracteres: letras, números o _.";
+    if (!passOk) return `La contraseña debe tener entre ${MIN_PASSWORD} y ${MAX_PASSWORD} caracteres.`;
+    if (!sameOk) return "Las contraseñas no coinciden.";
+    return null;
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    errorBox.textContent = "";
+
+    const user = username.value.trim();
+    const pass = password.value;
+    const problem = validate(user, pass, password2.value);
+    if (problem) {
+      errorBox.textContent = problem;
+      return;
+    }
+
+    setBusy("Creando cuenta…");
+    try {
+      await register(user, pass);
+    } catch (err) {
+      errorBox.textContent = err instanceof Error ? err.message : "No se pudo crear la cuenta.";
+      setBusy(null);
+      const taken = err instanceof ApiError && err.codigo === "usuario_existente";
+      username.setAttribute("aria-invalid", String(taken));
+      (taken ? username : password).focus();
+      return;
+    }
+
+    // Cuenta creada: se inicia sesión con las mismas credenciales.
+    setBusy("Entrando…");
+    try {
+      const data = await login(user, pass);
+      saveSession(data.token, data.usuario);
+      window.location.replace("/");
+    } catch {
+      window.location.replace("/login/");
+    }
+  });
+</script>

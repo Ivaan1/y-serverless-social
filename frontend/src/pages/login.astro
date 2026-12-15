@@ -1,145 +1,50 @@
 ---
 import Base from "../layouts/Base.astro";
+import AuthCard from "../components/AuthCard.astro";
 ---
 
 <Base title="Iniciar sesión · Y">
-  <main class="login">
-    <div class="login-card">
-      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M8 6l8 10.5L24 6M16 16.5V26"></path>
-      </svg>
-      <h1>Inicia sesión en Y</h1>
+  <AuthCard heading="Inicia sesión en Y">
+    <form id="login-form" novalidate>
+      <p id="login-notice" class="notice" role="status" hidden></p>
+      <p id="login-error" class="alert" role="alert" aria-live="assertive"></p>
 
-      <form id="login-form" novalidate>
-        <p id="login-notice" class="notice" role="status" hidden></p>
-        <p id="login-error" class="alert" role="alert" aria-live="assertive"></p>
+      <label class="field">
+        <span class="field-label">Usuario</span>
+        <input
+          id="username"
+          name="username"
+          type="text"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          minlength="3"
+          maxlength="30"
+          pattern="[A-Za-z0-9_]{3,30}"
+        />
+      </label>
 
-        <label class="field">
-          <span class="field-label">Usuario</span>
-          <input
-            id="username"
-            name="username"
-            type="text"
-            autocomplete="username"
-            autocapitalize="none"
-            spellcheck="false"
-            required
-            minlength="3"
-            maxlength="30"
-            pattern="[A-Za-z0-9_]{3,30}"
-          />
-        </label>
+      <label class="field">
+        <span class="field-label">Contraseña</span>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          maxlength="128"
+        />
+      </label>
 
-        <label class="field">
-          <span class="field-label">Contraseña</span>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autocomplete="current-password"
-            required
-            maxlength="128"
-          />
-        </label>
+      <button id="login-submit" class="btn btn-light btn-lg btn-block" type="submit">
+        Iniciar sesión
+      </button>
+    </form>
 
-        <button id="login-submit" class="btn btn-light btn-lg btn-block" type="submit">
-          Iniciar sesión
-        </button>
-      </form>
-    </div>
-  </main>
+    <p class="auth-switch">¿No tienes una cuenta? <a href="/registro/">Regístrate</a></p>
+  </AuthCard>
 </Base>
-
-<style>
-  .login {
-    display: grid;
-    min-height: 100vh;
-    place-items: center;
-    padding: var(--space-6) var(--space-4);
-  }
-
-  .login-card {
-    width: 100%;
-    max-width: 364px;
-  }
-
-  .logo {
-    width: 48px;
-    height: 48px;
-    margin-bottom: var(--space-8);
-    fill: none;
-    stroke: var(--text);
-    stroke-width: 3.2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  h1 {
-    margin: 0 0 var(--space-8);
-    font-size: 31px;
-    line-height: 36px;
-    font-weight: 800;
-    letter-spacing: -0.5px;
-  }
-
-  form {
-    display: grid;
-    gap: var(--space-5);
-  }
-
-  .notice {
-    margin: 0;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--space-2);
-    background: var(--accent-soft);
-    border: 1px solid rgb(29 155 240 / 35%);
-  }
-
-  /* Campo con la etiqueta dentro del borde, como los formularios de referencia */
-  .field {
-    position: relative;
-    display: block;
-    border: 1px solid var(--input-border);
-    border-radius: 4px;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .field:focus-within {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
-  }
-
-  .field-label {
-    display: block;
-    padding: var(--space-2) var(--space-2) 0;
-    font-size: 13px;
-    line-height: 16px;
-    color: var(--text-secondary);
-  }
-
-  .field:focus-within .field-label {
-    color: var(--accent);
-  }
-
-  .field input {
-    display: block;
-    width: 100%;
-    padding: var(--space-1) var(--space-2) var(--space-2);
-    border: 0;
-    background: transparent;
-    font-size: 17px;
-    line-height: 24px;
-    outline: none;
-  }
-
-  .field:has(input[aria-invalid="true"]) {
-    border-color: var(--danger);
-  }
-
-  button[type="submit"] {
-    margin-top: var(--space-3);
-  }
-</style>
 
 <script>
   import { ApiError, login, validateSession } from "../scripts/api";
