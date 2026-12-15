@@ -10,6 +10,7 @@
 --   * Todas las fechas se guardan en UTC (las Lambdas fijan time_zone = '+00:00').
 --   * utf8mb4 para admitir cualquier carácter Unicode (emojis incluidos).
 --   * Es idempotente: se puede volver a ejecutar sin perder datos.
+--   * Ampliaciones: después de este fichero, aplica en orden sql/migrations/*.sql.
 -- =============================================================================
 
 SET NAMES utf8mb4;
