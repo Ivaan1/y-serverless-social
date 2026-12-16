@@ -31,8 +31,8 @@ lambdas/<nombre>/    lambda_function.py de cada función (handler + su lógica e
 lambdas/p3-test-db/  Lambda de diagnóstico (RDS + S3); no forma parte del backend entregado
 lambdas/layers/      requirements.txt + common/ → una sola capa `p3-layer` (PyMySQL + global-bundle.pem + common)
 sql/                 schema.sql, seed.example.sql (el seed.sql real, con hashes, no se versiona)
-scripts/             build, despliegue, inventario y limpieza (bash + AWS CLI)
-api-tests/           colección Bruno
+scripts/             build, despliegue, inventario y limpieza (bash + AWS CLI; utilidades en _comun.sh)
+apache/              plantilla de cabeceras de seguridad (CSP) que instala deploy_frontend.sh
 tests/               pytest
 memoria/             memoria de la entrega (Markdown → PDF con Pandoc)
 private/             material no publicable (gitignored)
@@ -67,7 +67,7 @@ private/             material no publicable (gitignored)
 - `output: "static"`. Sin SSR ni adaptador de Node (Apache solo sirve estáticos).
 - No hay backend en Astro: el JS del navegador llama directamente a las URLs de función.
 - URLs de las funciones en `frontend/public/config.js` (son públicas por diseño; no son secretos).
-- Pantallas del MVP: login, mis publicaciones (listado + formulario de publicación), logout.
+- Pantallas del MVP: login, mis publicaciones (listado + formulario de publicación), logout (llama a `p3-social-logout` y borra `sessionStorage` aunque la llamada falle).
 - Estilo inspirado en X (el sistema de diseño se definirá al empezar el frontend), pero **sin logos, nombres ni recursos de marca de X**: la identidad es "Y".
 - Validación en cliente solo como ayuda de UX; la validación real está en Lambda y S3.
 
@@ -100,9 +100,10 @@ cd frontend && npm run build      # genera dist/
 
 # Despliegue (requiere infra.env y credenciales del lab)
 ./scripts/build_layers.sh [--publicar]   # en la EC2
-./scripts/deploy_lambdas.sh [nombre-funcion]
-./scripts/deploy_frontend.sh
-./scripts/inventario.sh
+./scripts/deploy_lambdas.sh [--capa N] [nombre-funcion…]
+./scripts/deploy_frontend.sh [--sin-build]  # en la EC2
+./scripts/inventario.sh [--md]
+./scripts/limpieza.sh [--dry-run]           # desde local, tras la evaluación
 ```
 
 ## Git
@@ -120,9 +121,10 @@ Actualiza esta lista al completar cada paso.
 - [x] **Fase 3 · RDS**: `p3-rds` (MySQL, privada, Single-AZ) · esquema cargado en `p3social` desde la EC2 con TLS · usuario de aplicación `p3_app` (REQUIRE SSL, solo DML) · seed con los usuarios de prueba cargado.
 - [x] **Fase 4 · S3**: `p3-s3-ivan-y` privado, Block Public Access, SSE-S3 · Gateway Endpoint `p3-s3-endpoint` · CORS (solo `POST`) restringido al origen del frontend.
 - [x] **Fase 5 · Capa**: una sola capa `p3-layer`. v1 (PyMySQL + global-bundle.pem) probada con `p3-test-db`; **v2 con `common/`** publicada desde la EC2 con `./scripts/build_layers.sh --publicar`.
-- [x] **Fase 6 · Lambdas**: las 5 funciones desplegadas con URL de función y probadas con Bruno (login, validate-session, upload-url, create-post, get-posts).
-- [ ] **Fase 7 · Frontend**: Astro + integración + despliegue en Apache · CSP · CORS restringido. *Hecho: páginas de login y "Mis publicaciones" (Astro 7, sin scripts ni estilos inline), URLs reales en `config.js`, CORS de las 5 funciones y del bucket; probado en local contra AWS. Pendiente: `deploy_frontend.sh`, despliegue en Apache, CSP y quitar `http://localhost:4321` del CORS. Lo que no entra en el MVP está en `private/pendiente-frontend.md`.*
-- [ ] **Ampliaciones** (registro, búsqueda, seguidores, timeline). *Hecho en el repo: migración `sql/migrations/001_seguidores.sql`, Lambdas `p3-social-register`, `p3-social-search-users`, `p3-social-follow` (POST/DELETE) y `p3-social-get-feed` con tests, y en el frontend `/registro/`, `/buscar/` y pestañas "Mis publicaciones" / "Siguiendo" (solo cuentas seguidas, sin las propias). Pendiente: aplicar la migración en RDS, crear las 4 funciones en AWS y poner sus URLs en `config.js`.*
+- [x] **Fase 6 · Lambdas**: las 5 funciones desplegadas con URL de función y probadas desde la web (F12 → Red).
+- [ ] **Fase 7 · Frontend**: Astro + integración + despliegue en Apache · CSP · CORS restringido. *Hecho: páginas de login y "Mis publicaciones" (Astro 7, sin scripts ni estilos inline), URLs reales en `config.js`, CORS de las 5 funciones y del bucket; probado en local contra AWS. Scripts `deploy_frontend.sh` (con CSP en `apache/y-security.conf`), `deploy_lambdas.sh`, `inventario.sh` y `limpieza.sh` escritos. Pendiente: ejecutar `deploy_frontend.sh` en la EC2, quitar `http://localhost:4321` del CORS y verificarlo con `inventario.sh`. Lo que no entra en el MVP está en `private/pendiente-frontend.md`.*
+- [x] **Ampliaciones** (registro, búsqueda, seguidores, timeline): migración `sql/migrations/001_seguidores.sql` aplicada, Lambdas `p3-social-register`, `p3-social-search-users`, `p3-social-follow` (POST/DELETE) y `p3-social-get-feed` desplegadas, y en el frontend `/registro/`, `/buscar/` y pestañas "Mis publicaciones" / "Siguiendo" (solo cuentas seguidas, sin las propias).
+- [ ] **Logout con revocación** (mejora opcional del enunciado): Lambda `p3-social-logout` (POST + Bearer → rellena `sesiones.revocado_en`) con tests y botón "Cerrar sesión" conectado. *Pendiente: crear la función en AWS y poner su URL en `config.js` (`logoutUrl`).*
 - [ ] **Fase 8 · Pruebas y evidencias**: las 13 pruebas del enunciado (§12 de la propuesta). Pruebas 1–5 ya superadas (2 y 3 con `p3-test-db`; repetir con las funciones reales).
 - [ ] **Fase 9 · Entrega**: memoria, vídeo, README, inventario, limpieza.
 
