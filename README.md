@@ -1,5 +1,7 @@
 # Y — Serverless social network on AWS
 
+**English** · [Español](README.es.md)
+
 > A microblogging app (X/Twitter-like) built on AWS with a serverless Python backend, private media storage and token-based sessions.
 
 ## Overview

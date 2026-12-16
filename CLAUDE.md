@@ -80,12 +80,13 @@ private/             material no publicable (gitignored)
 
 ## Documentación
 
-- Solo existen dos documentos: `README.md` (portfolio, en inglés) y `memoria/memoria.md` (entrega, en español).
+- Solo existen estos documentos: `README.md` (portfolio, en inglés), su traducción `README.es.md` y `memoria/memoria.md` (entrega, en español).
+- `README.md` y `README.es.md` deben decir lo mismo: cualquier cambio en uno se aplica también en el otro.
 - No crees archivos de documentación adicionales (ni ADRs, ni docs/ separados) salvo que te lo pida.
 - No redactes la memoria por iniciativa propia: la escribo yo. Puedes revisarla o sugerir mejoras cuando te lo pida.
 - Al terminar una tarea, dime en el chat qué captura conviene hacer como evidencia, sin crear archivos para ello.
 
-Idioma: comentarios y memoria en **español**. README en **inglés**.
+Idioma: comentarios y memoria en **español**. README en **inglés** (con su traducción en `README.es.md`).
 
 ## Comandos
 
