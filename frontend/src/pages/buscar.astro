@@ -173,7 +173,7 @@ import Avatar from "../components/Avatar.astro";
 </style>
 
 <script>
-  import { searchUsers, setFollowing, validateSession, type UsuarioBuscado } from "../scripts/api";
+  import { logout, searchUsers, setFollowing, validateSession, type UsuarioBuscado } from "../scripts/api";
   import { fillAvatar } from "../scripts/feed";
   import { getSession, goToLogin } from "../scripts/session";
 
@@ -274,6 +274,11 @@ import Avatar from "../components/Avatar.astro";
     input.focus();
   }
 
-  $("#logout").addEventListener("click", () => goToLogin());
+  // Salir: revoca el token en el servidor y, responda o no, lo borra y vuelve al login.
+  const logoutButton = $<HTMLButtonElement>("#logout");
+  logoutButton.addEventListener("click", () => {
+    logoutButton.disabled = true; // Evita dobles clics mientras responde la Lambda
+    void logout();
+  });
   void start();
 </script>

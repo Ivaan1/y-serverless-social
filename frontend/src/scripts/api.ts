@@ -1,7 +1,7 @@
 // Cliente de las Lambdas y de la subida directa a S3 con POST prefirmado.
 
 import { configUrl } from "./config";
-import { getSession, goToLogin, type Usuario } from "./session";
+import { clearSession, getSession, goToLogin, type Usuario } from "./session";
 
 export interface Publicacion {
   id: number;
@@ -108,6 +108,33 @@ export async function validateSession(): Promise<Usuario> {
     auth: true,
   });
   return data.usuario;
+}
+
+const LOGOUT_TIMEOUT_MS = 5000;
+
+/**
+ * Cierra la sesión: revoca el token en el servidor (p3-social-logout), borra
+ * sessionStorage y vuelve al login. Si la llamada falla (red, 401, timeout o URL
+ * sin configurar), el token se borra igualmente: salir nunca se queda a medias.
+ */
+export async function logout(): Promise<void> {
+  const session = getSession();
+  try {
+    if (session) {
+      await fetch(configUrl("logoutUrl"), {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.token}` },
+        cache: "no-store",
+        credentials: "omit",
+        signal: AbortSignal.timeout(LOGOUT_TIMEOUT_MS),
+      });
+    }
+  } catch {
+    // Sin revocación en el servidor el token caduca solo (1 h); localmente se borra igual.
+  } finally {
+    clearSession();
+    window.location.replace("/login/");
+  }
 }
 
 export function register(username: string, password: string): Promise<{ usuario: Usuario }> {

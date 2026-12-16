@@ -6,6 +6,7 @@ window.Y_CONFIG = Object.freeze({
   validateSessionUrl: "https://wf32t5b7abjvb7bkmsmaflpk240yjytl.lambda-url.us-east-1.on.aws/",
   uploadUrlUrl: "https://ftycrx66grtn4si3lntwsjvqki0xcvyo.lambda-url.us-east-1.on.aws/",
   createPostUrl: "https://inawp4l4gxl4vscy2xdnhqnvbi0uetjs.lambda-url.us-east-1.on.aws/",
+  logoutUrl: "https://ki6lmk7tnlwbd24ssqtlf7dz2u0nvgfh.lambda-url.us-east-1.on.aws/",
   getPostsUrl: "https://dl7lsmkw2ngmjtvsk2zd5dfuea0qupeh.lambda-url.us-east-1.on.aws/",
   // Ampliaciones
   registerUrl: "https://3cb7vpopx663njxm5z23d5ybea0oibpv.lambda-url.us-east-1.on.aws/",

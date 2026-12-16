@@ -158,7 +158,7 @@ import PostTemplate from "../components/PostTemplate.astro";
 </style>
 
 <script>
-  import { getFeed, getPosts, validateSession } from "../scripts/api";
+  import { getFeed, getPosts, logout, validateSession } from "../scripts/api";
   import { initComposer } from "../scripts/composer";
   import { createFeed, fillAvatar, type FeedSource } from "../scripts/feed";
   import { getSession, goToLogin } from "../scripts/session";
@@ -255,6 +255,11 @@ import PostTemplate from "../components/PostTemplate.astro";
     await feed.reload();
   }
 
-  $("#logout").addEventListener("click", () => goToLogin());
+  // Salir: revoca el token en el servidor y, responda o no, lo borra y vuelve al login.
+  const logoutButton = $<HTMLButtonElement>("#logout");
+  logoutButton.addEventListener("click", () => {
+    logoutButton.disabled = true; // Evita dobles clics mientras responde la Lambda
+    void logout();
+  });
   void start();
 </script>

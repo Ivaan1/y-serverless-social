@@ -6,6 +6,7 @@ export interface YConfig {
   uploadUrlUrl: string;
   createPostUrl: string;
   getPostsUrl: string;
+  logoutUrl: string;
   registerUrl: string;
   searchUsersUrl: string;
   followUrl: string;
