@@ -116,7 +116,7 @@ Resources are created once (AWS Academy Learner Lab: only the provided `LabRole`
 |---|---|---|
 | `scripts/build_layers.sh [--publicar]` | EC2 | Builds the `p3-layer` zip (PyMySQL + RDS CA bundle + `common/`) and optionally publishes it |
 | `scripts/deploy_lambdas.sh [--capa N] [function…]` | EC2 / local | Updates function code and, optionally, the layer version |
-| `scripts/deploy_frontend.sh [--sin-build]` | EC2 | Builds the site, checks `config.js`, syncs it to Apache and installs the CSP headers |
+| `scripts/deploy_frontend.sh [dist-path]` | EC2 | Takes the site built locally (`npm run build`, copied to `~/y-dist`), checks `config.js`, syncs it to Apache and installs the CSP headers |
 | `scripts/inventario.sh [--md]` | EC2 / local | Read-only inventory of every `p3-*` resource; flags any CORS rule not limited to the frontend |
 | `scripts/limpieza.sh [--dry-run]` | local | Deletes every `p3-*` resource in dependency order and prints a final inventory |
 

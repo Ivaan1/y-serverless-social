@@ -2,17 +2,19 @@
 # =============================================================================
 # Despliega el frontend de Y en el Apache de la EC2.
 #
-#   ./scripts/deploy_frontend.sh              # build con npm + despliegue
-#   ./scripts/deploy_frontend.sh --sin-build  # usa un frontend/dist/ ya generado
-#                                             # (p. ej. copiado con scp desde tu equipo)
+# El build se hace en tu equipo (la EC2 tiene poca RAM y no lleva Node):
+#   1. En tu equipo:  cd frontend && npm run build
+#   2. Copia el contenido de frontend/dist/ a la EC2 (scp / WinSCP), por
+#      defecto a ~/y-dist (con index.html directamente dentro).
+#   3. En la EC2:     ./scripts/deploy_frontend.sh [ruta-del-dist]
 #
-# Pasos:
-#   1. npm ci && npm run build (salvo --sin-build).
-#   2. Comprueba que dist/config.js tiene las URLs reales de las funciones.
-#   3. Copia dist/ a /var/www/html con rsync --delete.
-#   4. Genera apache/y-security.conf (CSP con las URLs de config.js y el bucket),
+# Pasos del script:
+#   1. Comprueba que el dist está completo y que su config.js es el del repo
+#      (detecta un build antiguo) con URLs reales de las funciones.
+#   2. Copia el dist a /var/www/html con rsync --delete.
+#   3. Genera apache/y-security.conf (CSP con las URLs de config.js y el bucket),
 #      la instala, activa mod_headers, valida con configtest y recarga Apache.
-#   5. Muestra las cabeceras de la respuesta (evidencia de la prueba 1 y del CSP).
+#   4. Muestra las cabeceras de la respuesta (evidencia de la prueba 1 y del CSP).
 #
 # Se ejecuta en la EC2 (usa sudo para /var/www/html y /etc/apache2).
 # Necesita AWS_REGION y BUCKET_NAME en infra.env; no necesita credenciales de AWS.
@@ -22,37 +24,43 @@ set -euo pipefail
 # shellcheck source=scripts/_comun.sh
 source "$(dirname "${BASH_SOURCE[0]}")/_comun.sh"
 
-BUILD=true
 case "${1:-}" in
-    "") ;;
-    --sin-build) BUILD=false ;;
-    *) echo "Uso: $0 [--sin-build]" >&2; exit 2 ;;
+    -h | --help) sed -n '3,9p' "$0"; exit 0 ;;
+    -*) echo "Uso: $0 [ruta-del-dist]   (por defecto ~/y-dist)" >&2; exit 2 ;;
 esac
 
 cargar_infra_env
 requerir_vars AWS_REGION BUCKET_NAME
 
-DIST="$ROOT/frontend/dist"
+DIST="${1:-$HOME/y-dist}"
+DIST="${DIST%/}"
 WEB_ROOT="${WEB_ROOT:-/var/www/html}"
 CONF_DESTINO="/etc/apache2/conf-available/y-security.conf"
 
 command -v apache2ctl >/dev/null || error "no se encuentra Apache (apache2ctl). ¿Estás en la EC2?"
 command -v rsync >/dev/null || error "falta rsync (sudo apt install rsync)."
 
-# --- 1. Build -------------------------------------------------------------------------
+# --- 1. Dist ----------------------------------------------------------------------------
 
-if [[ "$BUILD" == true ]]; then
-    command -v npm >/dev/null || error "falta Node/npm. Instálalo o usa --sin-build con un dist/ copiado."
-    log "Build de Astro"
-    (cd "$ROOT/frontend" && npm ci --no-audit --no-fund && npm run build)
+log "Comprobando $DIST"
+if [[ ! -f "$DIST/index.html" ]]; then
+    [[ -f "$DIST/dist/index.html" ]] && error "index.html está en $DIST/dist/: copia el CONTENIDO de dist/, o pasa $DIST/dist como ruta."
+    error "no existe $DIST/index.html. Haz npm run build en tu equipo y copia frontend/dist/ a la EC2."
 fi
-[[ -f "$DIST/index.html" ]] || error "no existe $DIST/index.html."
+for ruta in login registro buscar _astro config.js; do
+    [[ -e "$DIST/$ruta" ]] || error "al dist le falta $ruta: ¿se copió entero?"
+done
 
 # --- 2. config.js -------------------------------------------------------------------------
 
 log "Comprobando config.js"
 CONFIG="$DIST/config.js"
 [[ -f "$CONFIG" ]] || error "falta $CONFIG."
+# El config.js del dist debe ser el del repo (ignorando CRLF de Windows): si no,
+# el build es anterior al último git pull.
+if ! diff -q <(tr -d '\r' <"$CONFIG") <(tr -d '\r' <"$ROOT/frontend/public/config.js") >/dev/null; then
+    error "el config.js del dist no coincide con frontend/public/config.js del repo. Vuelve a hacer npm run build en tu equipo (tras git pull) y copia el dist de nuevo."
+fi
 # Cada línea "xxxUrl: ..." debe ser una URL de función real.
 MALAS="$(grep -E '^[[:space:]]*[A-Za-z]+Url:' "$CONFIG" |
     grep -vE '"https://[a-z0-9]+\.lambda-url\.[a-z0-9-]+\.on\.aws/"' || true)"
@@ -63,7 +71,7 @@ info "$(wc -w <<<"$LAMBDA_ORIGINS" | tr -d ' ') URLs de función"
 
 # --- 3. Copia a Apache ---------------------------------------------------------------------
 
-log "Copiando dist/ a $WEB_ROOT"
+log "Copiando $DIST a $WEB_ROOT"
 sudo rsync -a --delete --chmod=D755,F644 --chown=root:root "$DIST/" "$WEB_ROOT/"
 info "$(find "$WEB_ROOT" -type f | wc -l) ficheros"
 

@@ -101,7 +101,7 @@ cd frontend && npm run build      # genera dist/
 # Despliegue (requiere infra.env y credenciales del lab)
 ./scripts/build_layers.sh [--publicar]   # en la EC2
 ./scripts/deploy_lambdas.sh [--capa N] [nombre-funcion…]
-./scripts/deploy_frontend.sh [--sin-build]  # en la EC2
+./scripts/deploy_frontend.sh [ruta-dist]   # en la EC2; build en local, dist copiado a ~/y-dist
 ./scripts/inventario.sh [--md]
 ./scripts/limpieza.sh [--dry-run]           # desde local, tras la evaluación
 ```
