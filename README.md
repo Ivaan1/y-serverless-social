@@ -13,12 +13,11 @@ With Y you can sign up, sign in, post text with an image or a video, find other 
 
 ## Demo
 
-<!-- TODO: demo GIF -->
-<!-- ![Demo](demo.gif) -->
+<p align="center">
+  <img src="demo.gif" alt="Demo: sign in, post an image, find and follow a user, read the Following timeline and sign out" width="560">
+</p>
 
-<!-- TODO: link to the demo video -->
-
-*The AWS resources are removed after the evaluation, so the demo is available as a recording.*
+*Sign in, post an image, find and follow a user, read the "Following" timeline (image and video) and sign out. The AWS resources are removed after the evaluation, so the demo is available as a recording.*
 
 ## Architecture
 

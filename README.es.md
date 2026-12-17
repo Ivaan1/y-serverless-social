@@ -13,12 +13,11 @@ Y permite registrarse, iniciar sesión, publicar texto con una imagen o un víde
 
 ## Demo
 
-<!-- TODO: GIF de la demo -->
-<!-- ![Demo](demo.gif) -->
+<p align="center">
+  <img src="demo.gif" alt="Demo: iniciar sesión, publicar una imagen, buscar y seguir a un usuario, leer el timeline Siguiendo y cerrar sesión" width="560">
+</p>
 
-<!-- TODO: enlace al vídeo de la demo -->
-
-*Los recursos de AWS se eliminan tras la evaluación, así que la demo está disponible como grabación.*
+*Iniciar sesión, publicar una imagen, buscar y seguir a un usuario, leer el timeline "Siguiendo" (imagen y vídeo) y cerrar sesión. Los recursos de AWS se eliminan tras la evaluación, así que la demo está disponible como grabación.*
 
 ## Arquitectura
 
